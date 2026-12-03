@@ -1,5 +1,7 @@
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedList;
+import java.util.List;
 import java.util.Queue;
 
 public class BST {
@@ -27,6 +29,12 @@ public class BST {
             root = node;
             list.add(root);
         } else {
+            Node existingNode = getNode(node.getKey());
+            if (existingNode != null) {
+                existingNode.setCount(existingNode.getCount() + 1);
+                return;
+            }
+
             Node current = root;
             Node parent = null;
 
@@ -70,52 +78,132 @@ public class BST {
             return true;
         }
 
-        boolean isLeft = node.getParent().getLeft() == node;
+        Node parent = node.getParent();
+        boolean isLeft = parent != null && parent.getLeft() == node;
         if (node.getLeft() == null && node.getRight() == null) {
-            if (isLeft) {
-                node.getParent().setLeft(null);
+            if (parent == null) {
+                root = null;
+            } else if (isLeft) {
+                parent.setLeft(null);
+            } else {
+                parent.setRight(null);
             }
-            else {
-                node.getParent().setRight(null);
-            }
+
             list.remove(node);
             return true;
         } else if (node.getLeft() == null) {
-            if (isLeft) {
-                node.getParent().setLeft(node.getRight());
-                node.getRight().setParent(node.getParent());
+            if (parent == null) {
+                root = node.getRight();
+            } else if (isLeft) {
+                parent.setLeft(node.getRight());
+            } else {
+                parent.setRight(node.getRight());
             }
-            else {
-                node.getParent().setRight(node.getRight());
-                node.getRight().setParent(node.getParent());
-            }
+
+            node.getRight().setParent(parent);
             list.remove(node);
             return true;
         } else if (node.getRight() == null) {
-            if (isLeft) {
-                node.getParent().setLeft(node.getLeft());
-                node.getLeft().setParent(node.getParent());
+            if (parent == null) {
+                root = node.getLeft();
+            } else if (isLeft) {
+                parent.setLeft(node.getLeft());
+            } else {
+                parent.setRight(node.getLeft());
             }
-            else {
-                node.getParent().setRight(node.getLeft());
-                node.getLeft().setParent(node.getParent());
-            }
+
+            node.getLeft().setParent(parent);
             list.remove(node);
             return true;
         } else {
-            if (isLeft) {
-                node.getParent().setLeft(node.getRight());
-                node.getRight().setParent(node.getParent());
-                node.getLeft().setParent(node.getRight());
+            Node successor = node.getRight();
+            while (successor.getLeft() != null) {
+                successor = successor.getLeft();
             }
-            else {
-                node.getParent().setRight(node.getRight());
-                node.getRight().setParent(node.getParent());
-                node.getLeft().setParent(node.getRight());
+
+            if (successor != node.getRight()) {
+                successor.getParent().setLeft(successor.getRight());
+                if (successor.getRight() != null) {
+                    successor.getRight().setParent(successor.getParent());
+                }
+                successor.setRight(node.getRight());
+                node.getRight().setParent(successor);
             }
+
+            successor.setLeft(node.getLeft());
+            node.getLeft().setParent(successor);
+            successor.setParent(node.getParent());
+            if (node.getParent() == null) {
+                root = successor;
+            } else if (node.getParent().getLeft() == node) {
+                node.getParent().setLeft(successor);
+            } else {
+                node.getParent().setRight(successor);
+            }
+
             list.remove(node);
             return true;
         }
+    }
+
+    public boolean deleteAll(int key) {
+        return deleteAll(getNode(key));
+    }
+
+    public boolean deleteAll(Node node) {
+        if (node == null || !list.contains(node)) {
+            return false;
+        }
+
+        node.setCount(1);
+        delete(node);
+        return true;
+    }
+
+    public boolean changeKey(int oldKey, int newKey) {
+        Node oldNode = getNode(oldKey);
+        if (oldNode == null || !list.contains(oldNode)) {
+            return false;
+        }
+
+        Node newNode = getNode(newKey);
+        if (newNode != null && list.contains(newNode)) {
+            return changeNode(oldNode, newNode);
+        } else {
+            return changeNode(oldNode, new Node(newKey, null), true);
+        }
+    }
+
+    public boolean changeNode(Node oldNode, Node newNode) {
+        return changeNode(oldNode, newNode, false);
+    }
+
+    public boolean changeNode(Node oldNode, Node newNode, boolean ignoreNewCount) {
+        if (oldNode == null || !list.contains(oldNode)) {
+            return false;
+        }
+        if (newNode == null) {
+            return false;
+        }
+        if (oldNode == newNode) {
+            return true;
+        }
+
+        int oldCount = oldNode.getCount();
+        deleteAll(oldNode);
+
+        if (!list.contains(newNode)) {
+            if(ignoreNewCount) {
+                newNode.setCount(oldCount);
+            } else {
+                newNode.setCount(newNode.getCount() + oldCount);
+            }
+            insert(newNode);
+        } else {
+            newNode.setCount(newNode.getCount() + oldCount);
+        }
+
+        return true;
     }
 
     public Node getNode(int key) {
@@ -125,6 +213,30 @@ public class BST {
             }
         }
         return null;
+    }
+
+    public int getHeight(int key) {
+        Node node = getNode(key);
+        return getHeight(node);
+    }
+
+    public int getHeight(Node node) {
+        if (node == null || !list.contains(node)) {
+            return 0;
+        }
+        return 1 + Math.max(getHeight(node.getLeft()), getHeight(node.getRight()));
+    }
+
+    public int count(int key) {
+        Node node = getNode(key);
+        return count(node);
+    }
+
+    public int count(Node node) {
+        if (node == null || !list.contains(node)) {
+            return 0;
+        }
+        return node.getCount();
     }
 
     public ArrayList<Node> getInOrder() {
@@ -199,9 +311,140 @@ public class BST {
     }
 
     public void print(Node start) {
-        if (start != null && list.contains(start)) {
-            System.out.println(start.getKey() + "(" + start.getCount() + ")");
-            // finish this
+        if (start == null || !list.contains(start)) {
+            return;
+        }
+        for (String line : buildArt(start).lines) {
+            System.out.println(trimRight(line));
+        }
+    }
+
+    private boolean onTree(Node node) {
+        return node != null && list.contains(node);
+    }
+
+    private String nodeLabel(Node node) {
+        return node.getKey() + "(" + node.getCount() + ")";
+    }
+
+    private Art buildArt(Node node) {
+        String label = nodeLabel(node);
+        Art left = onTree(node.getLeft()) ? buildArt(node.getLeft()) : null;
+        Art right = onTree(node.getRight()) ? buildArt(node.getRight()) : null;
+
+        if (left == null && right == null) {
+            List<String> lines = new ArrayList<>();
+            lines.add(label);
+            return new Art(lines, label.length(), label.length() / 2);
+        }
+
+        int gap = 4;
+        int leftWidth = left == null ? 0 : left.width;
+        int rightWidth = right == null ? 0 : right.width;
+        int leftMid = left == null ? 0 : left.mid;
+        int rightMid = right == null ? 0 : leftWidth + gap + right.mid;
+
+        int rootMid;
+        if (left != null && right != null) {
+            rootMid = (leftMid + rightMid) / 2;
+        } else if (left != null) {
+            rootMid = leftMid + Math.max(2, label.length() / 2);
+        } else {
+            rootMid = Math.max(label.length() / 2, rightMid - Math.max(2, label.length() / 2));
+        }
+
+        int rootStart = rootMid - label.length() / 2;
+        int shift = 0;
+        if (rootStart < 0) {
+            shift = -rootStart;
+            rootStart = 0;
+            rootMid += shift;
+            leftMid += shift;
+            rightMid += shift;
+        }
+
+        int width = rootStart + label.length();
+        if (left != null) {
+            width = Math.max(width, shift + leftWidth);
+        }
+        if (right != null) {
+            width = Math.max(width, shift + leftWidth + gap + rightWidth);
+        }
+
+        char[] rootLine = blank(width);
+        put(rootLine, rootStart, label);
+
+        char[] linkLine = blank(width);
+        if (left != null) {
+            int slashAt = Math.max(0, Math.min(width - 1, (rootMid + leftMid) / 2));
+            if (slashAt >= rootMid) {
+                slashAt = Math.max(0, rootMid - 1);
+            }
+            linkLine[slashAt] = '/';
+        }
+        if (right != null) {
+            int backAt = Math.max(0, Math.min(width - 1, (rootMid + rightMid) / 2));
+            if (backAt <= rootMid) {
+                backAt = Math.min(width - 1, rootMid + 1);
+            }
+            linkLine[backAt] = '\\';
+        }
+
+        List<String> lines = new ArrayList<>();
+        lines.add(new String(rootLine));
+        lines.add(new String(linkLine));
+
+        int childRows = 0;
+        if (left != null) {
+            childRows = Math.max(childRows, left.lines.size());
+        }
+        if (right != null) {
+            childRows = Math.max(childRows, right.lines.size());
+        }
+        for (int i = 0; i < childRows; i++) {
+            char[] row = blank(width);
+            if (left != null && i < left.lines.size()) {
+                put(row, shift, left.lines.get(i));
+            }
+            if (right != null && i < right.lines.size()) {
+                put(row, shift + leftWidth + gap, right.lines.get(i));
+            }
+            lines.add(new String(row));
+        }
+        return new Art(lines, width, rootMid);
+    }
+
+    private static char[] blank(int width) {
+        char[] chars = new char[width];
+        Arrays.fill(chars, ' ');
+        return chars;
+    }
+
+    private static void put(char[] row, int start, String text) {
+        for (int i = 0; i < text.length() && start + i < row.length; i++) {
+            if (start + i >= 0) {
+                row[start + i] = text.charAt(i);
+            }
+        }
+    }
+
+    private static String trimRight(String line) {
+        int end = line.length();
+        while (end > 0 && line.charAt(end - 1) == ' ') {
+            end--;
+        }
+        return line.substring(0, end);
+    }
+
+    private static final class Art {
+        private final List<String> lines;
+        private final int width;
+        private final int mid;
+
+        private Art(List<String> lines, int width, int mid) {
+            this.lines = lines;
+            this.width = width;
+            this.mid = mid;
         }
     }
 }
