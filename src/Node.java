@@ -1,6 +1,7 @@
 public class Node {
     private int key;
     private int count = 1;
+    private int height = 1;
     private Node left;
     private Node right;
     private Node parent;
@@ -22,12 +23,17 @@ public class Node {
         this.parent = parent;
     }
 
+    // Getters
     public int getKey() {
         return this.key;
     }
 
     public int getCount() {
         return this.count;
+    }
+
+    public int getHeight() {
+        return this.height;
     }
 
     public Node getLeft() {
@@ -42,8 +48,13 @@ public class Node {
         return this.parent;
     }
 
+    // Setters
     public void setCount(int count) {
         this.count = count;
+    }
+
+    public void setHeight(int height) {
+        this.height = height;
     }
 
     public void setLeft(Node left) {

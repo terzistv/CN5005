@@ -5,15 +5,15 @@ import java.util.List;
 import java.util.Queue;
 
 public class BST {
-    private Node root;
-    private ArrayList<Node> list = new ArrayList<>();
+    protected Node root;
+    protected ArrayList<Node> list = new ArrayList<>();
 
     public BST() {
         root = null;
     }
 
     public BST(Node root) {
-        this.root = root;
+        insert(root);
     }
 
     public Node getRoot() {
@@ -25,6 +25,17 @@ public class BST {
     }
 
     public void insert(Node node) {
+        if (node == null) {
+            return;
+        }
+
+        if (!list.contains(node)) {
+            node.setLeft(null);
+            node.setRight(null);
+            node.setParent(null);
+            node.setHeight(1);
+        }
+
         if (root == null) {
             root = node;
             list.add(root);
@@ -56,6 +67,7 @@ public class BST {
                 parent.setRight(node);
             }
             list.add(node);
+            updateHeightsUp(node);
         }
     }
 
@@ -90,30 +102,35 @@ public class BST {
             }
 
             list.remove(node);
+            updateHeightsUp(parent);
             return true;
         } else if (node.getLeft() == null) {
+            Node child = node.getRight();
             if (parent == null) {
-                root = node.getRight();
+                root = child;
             } else if (isLeft) {
-                parent.setLeft(node.getRight());
+                parent.setLeft(child);
             } else {
-                parent.setRight(node.getRight());
+                parent.setRight(child);
             }
 
-            node.getRight().setParent(parent);
+            child.setParent(parent);
             list.remove(node);
+            updateHeightsUp(child);
             return true;
         } else if (node.getRight() == null) {
+            Node child = node.getLeft();
             if (parent == null) {
-                root = node.getLeft();
+                root = child;
             } else if (isLeft) {
-                parent.setLeft(node.getLeft());
+                parent.setLeft(child);
             } else {
-                parent.setRight(node.getLeft());
+                parent.setRight(child);
             }
 
-            node.getLeft().setParent(parent);
+            child.setParent(parent);
             list.remove(node);
+            updateHeightsUp(child);
             return true;
         } else {
             Node successor = node.getRight();
@@ -121,10 +138,11 @@ public class BST {
                 successor = successor.getLeft();
             }
 
+            Node successorParent = successor.getParent();
             if (successor != node.getRight()) {
-                successor.getParent().setLeft(successor.getRight());
+                successorParent.setLeft(successor.getRight());
                 if (successor.getRight() != null) {
-                    successor.getRight().setParent(successor.getParent());
+                    successor.getRight().setParent(successorParent);
                 }
                 successor.setRight(node.getRight());
                 node.getRight().setParent(successor);
@@ -142,6 +160,10 @@ public class BST {
             }
 
             list.remove(node);
+            if (successorParent != node) {
+                updateHeightsUp(successorParent);
+            }
+            updateHeightsUp(successor);
             return true;
         }
     }
@@ -215,16 +237,42 @@ public class BST {
         return null;
     }
 
-    public int getHeight(int key) {
+    public int getHeightOf(int key) {
         Node node = getNode(key);
-        return getHeight(node);
+        return getHeightOf(node);
     }
 
-    public int getHeight(Node node) {
+    public int getHeightOf(Node node) {
         if (node == null || !list.contains(node)) {
             return 0;
         }
-        return 1 + Math.max(getHeight(node.getLeft()), getHeight(node.getRight()));
+        return node.getHeight();
+    }
+
+    private int calculateHeight(int key) {
+        Node node = getNode(key);
+        return calculateHeight(node);
+    }
+
+    private int calculateHeight(Node node) {
+        if (node == null || !list.contains(node)) {
+            return 0;
+        }
+        return 1 + Math.max(calculateHeight(node.getLeft()), calculateHeight(node.getRight()));
+    }
+
+    protected void updateHeight(Node node) {
+        if (node == null || !list.contains(node)) {
+            return;
+        }
+        node.setHeight(1 + Math.max(getHeightOf(node.getLeft()), getHeightOf(node.getRight())));
+    }
+
+    protected void updateHeightsUp(Node node) {
+        while (node != null) {
+            updateHeight(node);
+            node = node.getParent();
+        }
     }
 
     public int count(int key) {

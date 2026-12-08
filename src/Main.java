@@ -10,7 +10,7 @@ public class Main {
             if (args[1].equals("BST")) {
                 runBST(Path.of(args[2]));
             } else if (args[1].equals("AVL")) {
-                // Run AVL
+                runAVL(Path.of(args[2]));
             }
         } else {
             System.out.println("Unknown command");
@@ -19,6 +19,55 @@ public class Main {
 
     public static void runBST(Path file) throws IOException {
         BST tree = new BST();
+        List<String> lines = Files.readAllLines(file);
+        int number = 0;
+
+        for (String line : lines) {
+            line = line.trim();
+
+            String[] parts = line.split(",");
+            String operation = parts[0].trim();
+            number++;
+
+            if (operation.equalsIgnoreCase("op") && number == 1) {
+                System.out.println("Line " + number + ": " + "Starting:");
+                System.out.println();
+                continue;
+            } else if (operation.equalsIgnoreCase("INSERT")) {
+                int key = readKey(parts[1].trim(), number);
+                tree.insert(key);
+                System.out.println("Line " + number + ": INSERT " + key + " OK");
+            } else if (operation.equalsIgnoreCase("DELETE")) {
+                int key = readKey(parts[1].trim(), number);
+                boolean removed = tree.delete(key);
+                System.out.println("Line " + number + ": DELETE " + key + (removed ? " SUCCESS" : " FAILURE"));
+            } else if (operation.equalsIgnoreCase("CHANGE")) {
+                int oldKey = readKey(parts[1].trim(), number);
+                int newKey = readKey(parts[2].trim(), number);
+                boolean changed = tree.changeKey(oldKey, newKey);
+                System.out.println("Line " + number + ": CHANGE " + oldKey + " -> " + newKey + (changed ? " SUCCESS" : " FAILURE"));
+            } else {
+                System.out.println("Error: Invalid operation at line " + number);
+                System.exit(1);
+            }
+            printList(tree.getInOrder());
+            System.out.println();
+        }
+
+        System.out.println("Tree in preorder: ");
+        printList(tree.getPreOrder());
+        System.out.println();
+
+        System.out.println("Tree in postorder: ");
+        printList(tree.getPostOrder());
+        System.out.println();
+
+        System.out.println("Tree in tree form: ");
+        tree.print();
+    }
+
+    public static void runAVL(Path file) throws IOException {
+        AVL tree = new AVL();
         List<String> lines = Files.readAllLines(file);
         int number = 0;
 
