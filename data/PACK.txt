@@ -1,0 +1,5 @@
+CN5005 2026-27 | G03
+25 synthetic records. 4 generations.
+All names are fictional tokens. Group code is not a student ID.
+Use the CSV files unchanged as the assessed baseline.
+Create separate small fixtures for your tests.
