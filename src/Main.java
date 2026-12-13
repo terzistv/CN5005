@@ -3,6 +3,7 @@ import java.io.IOException;
 import java.util.List;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Set;
 
 public class Main {
     public static void main(String[] args) throws IOException { // Exception is then handled by the JVM
@@ -11,6 +12,18 @@ public class Main {
                 runBST(Path.of(args[2]));
             } else if (args[1].equals("AVL")) {
                 runAVL(Path.of(args[2]));
+            } else {
+                System.out.println("Unknown command");
+            }
+        } else if (args.length == 4) {
+            if (args[0].equals("read")) {
+                runRead(Path.of(args[1]));
+            } else if (args[0].equals("relation")){
+                // D
+            } else if (args[0].equals("name")){
+                // D
+            } else {
+                System.out.println("Unknown command");
             }
         } else {
             System.out.println("Unknown command");
@@ -113,6 +126,77 @@ public class Main {
 
         System.out.println("Tree in tree form: ");
         tree.print();
+    }
+
+    public static void runRead(Path file) throws IOException {
+        AVL tree = new AVL();
+        ArrayList<Person> list = new ArrayList<>();
+        List<String> lines = Files.readAllLines(file);
+        int number = 0;
+
+        for (String line : lines) {
+            line = line.trim();
+
+            String[] parts = line.split(",");
+            String idString = parts[0].trim();
+            String name = parts[1].trim();
+            String genderString = parts[2].trim();
+            String father_idString = parts[3].trim();
+            String mother_idString = parts[4].trim();
+            String spouse_idString = parts[5].trim();
+            number++;
+
+            if (idString.equalsIgnoreCase("id") && number == 1) {
+                System.out.println("Line " + number + ": " + "Starting:");
+                System.out.println();
+                continue;
+            }
+
+            ArrayList<String> errors = new ArrayList<>();
+            int id = readKey(idString, number);
+            Integer father_id = father_idString.isEmpty() ? null : readKey(father_idString, number);
+            Integer mother_id = mother_idString.isEmpty() ? null : readKey(mother_idString, number);
+            Integer spouse_id = spouse_idString.isEmpty() ? null : readKey(spouse_idString, number);
+            int gender = -1;
+            if (id < 0) {
+                errors.add("Invalid id at line " + number);
+            }
+            if (name.isEmpty()) {
+                errors.add("Invalid name at line " + number);
+            }
+            if (genderString.isEmpty() || Set.of("MALE", "FEMALE", "UNKNOWN").contains(genderString.toUpperCase()) == false) {
+                errors.add("Invalid gender at line " + number);
+            } else {
+                gender = switch (genderString.toUpperCase()) {
+                    case "MALE" -> Person.Gender.MALE.ordinal();
+                    case "FEMALE" -> Person.Gender.FEMALE.ordinal();
+                    default -> Person.Gender.UNKNOWN.ordinal();
+                };
+            }
+            if (father_id < 0) {
+                errors.add("Invalid father id at line " + number);
+            }
+            if (mother_id < 0) {
+                errors.add("Invalid mother id at line " + number);
+            }
+            if (spouse_id < 0) {
+                errors.add("Invalid spouse id at line " + number);
+            }
+            if (tree.getNode(id) != null) {
+                errors.add("Duplicate id at line " + number);
+            }
+
+            if (!errors.isEmpty()) {
+                for (String error : errors) {
+                    System.out.println(error);
+                }
+                System.exit(1);
+            } else {
+                Person person = new Person(id, name, gender, father_id, mother_id, spouse_id);
+                list.add(person);
+                tree.insert(id);
+            }
+        }
     }
 
     private static int readKey(String value, int number) {
