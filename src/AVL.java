@@ -16,7 +16,7 @@ public class AVL extends BST {
 
     @Override
     public boolean delete(Node node) {
-        if (node == null || !list.contains(node)) {
+        if (node == null || !contains(node)) {
             return false;
         }
 
@@ -43,15 +43,17 @@ public class AVL extends BST {
         return success;
     }
 
-    public int balanceFactor(Node node) {
-        if (node == null || !list.contains(node)) {
+    private int balanceFactor(Node node) {
+        if (node == null) {
             return 0;
         }
-        return getHeightOf(node.getLeft()) - getHeightOf(node.getRight());
+        int leftHeight = node.getLeft() == null ? 0 : node.getLeft().getHeight();
+        int rightHeight = node.getRight() == null ? 0 : node.getRight().getHeight();
+        return leftHeight - rightHeight;
     }
 
-    public void rebalance(Node node) {
-        if (node == null || !list.contains(node)) {
+    private void rebalance(Node node) {
+        if (node == null) {
             return;
         }
 
@@ -69,7 +71,7 @@ public class AVL extends BST {
         }
     }
 
-    public void rebalanceUp(Node node) {
+    private void rebalanceUp(Node node) {
         while (node != null) {
             rebalance(node);
             node = node.getParent();
@@ -85,7 +87,7 @@ public class AVL extends BST {
     }
 
     private void rotate(Node node, boolean isLeft) {
-        if (node == null || !list.contains(node)) {
+        if (node == null) {
             return;
         }
 

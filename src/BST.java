@@ -6,7 +6,6 @@ import java.util.Queue;
 
 public class BST {
     protected Node root;
-    protected ArrayList<Node> list = new ArrayList<>();
 
     public BST() {
         root = null;
@@ -29,46 +28,47 @@ public class BST {
             return;
         }
 
-        if (!list.contains(node)) {
+        if (root == null) {
             node.setLeft(null);
             node.setRight(null);
             node.setParent(null);
             node.setHeight(1);
+            root = node;
+            return;
         }
 
-        if (root == null) {
-            root = node;
-            list.add(root);
-        } else {
-            Node existingNode = getNode(node.getKey());
-            if (existingNode != null) {
-                existingNode.setCount(existingNode.getCount() + 1);
+        Node current = root;
+        Node parent = null;
+
+        while (current != null) {
+            if (node.getKey() == current.getKey()) {
+                if (current != node) {
+                    node.setLeft(null);
+                    node.setRight(null);
+                    node.setParent(null);
+                    node.setHeight(1);
+                }
+                current.setCount(current.getCount() + 1);
                 return;
             }
-
-            Node current = root;
-            Node parent = null;
-
-            while (current != null) {
-                parent = current;
-                if (node.getKey() < current.getKey()) {
-                    current = current.getLeft();
-                }
-                else {
-                    current = current.getRight();
-                }
+            parent = current;
+            if (node.getKey() < current.getKey()) {
+                current = current.getLeft();
+            } else {
+                current = current.getRight();
             }
-
-            node.setParent(parent);
-            if (node.getKey() < parent.getKey()) {
-                parent.setLeft(node);
-            }
-            else {
-                parent.setRight(node);
-            }
-            list.add(node);
-            updateHeightsUp(node);
         }
+
+        node.setLeft(null);
+        node.setRight(null);
+        node.setParent(parent);
+        node.setHeight(1);
+        if (node.getKey() < parent.getKey()) {
+            parent.setLeft(node);
+        } else {
+            parent.setRight(node);
+        }
+        updateHeightsUp(node);
     }
 
     public boolean delete(int key) {
@@ -80,7 +80,7 @@ public class BST {
     }
 
     public boolean delete(Node node) {
-        if (node == null || !list.contains(node)) {
+        if (node == null || !contains(node)) {
             return false;
         }
 
@@ -101,7 +101,6 @@ public class BST {
                 parent.setRight(null);
             }
 
-            list.remove(node);
             updateHeightsUp(parent);
             return true;
         } else if (node.getLeft() == null) {
@@ -115,7 +114,6 @@ public class BST {
             }
 
             child.setParent(parent);
-            list.remove(node);
             updateHeightsUp(child);
             return true;
         } else if (node.getRight() == null) {
@@ -129,7 +127,6 @@ public class BST {
             }
 
             child.setParent(parent);
-            list.remove(node);
             updateHeightsUp(child);
             return true;
         } else {
@@ -159,7 +156,6 @@ public class BST {
                 node.getParent().setRight(successor);
             }
 
-            list.remove(node);
             if (successorParent != node) {
                 updateHeightsUp(successorParent);
             }
@@ -173,7 +169,7 @@ public class BST {
     }
 
     public boolean deleteAll(Node node) {
-        if (node == null || !list.contains(node)) {
+        if (node == null || !contains(node)) {
             return false;
         }
 
@@ -184,12 +180,12 @@ public class BST {
 
     public boolean changeKey(int oldKey, int newKey) {
         Node oldNode = getNode(oldKey);
-        if (oldNode == null || !list.contains(oldNode)) {
+        if (oldNode == null) {
             return false;
         }
 
         Node newNode = getNode(newKey);
-        if (newNode != null && list.contains(newNode)) {
+        if (newNode != null) {
             return changeNode(oldNode, newNode);
         } else {
             return changeNode(oldNode, new Node(newKey, null), true);
@@ -201,7 +197,7 @@ public class BST {
     }
 
     public boolean changeNode(Node oldNode, Node newNode, boolean ignoreNewCount) {
-        if (oldNode == null || !list.contains(oldNode)) {
+        if (oldNode == null || !contains(oldNode)) {
             return false;
         }
         if (newNode == null) {
@@ -214,7 +210,7 @@ public class BST {
         int oldCount = oldNode.getCount();
         deleteAll(oldNode);
 
-        if (!list.contains(newNode)) {
+        if (!contains(newNode)) {
             if(ignoreNewCount) {
                 newNode.setCount(oldCount);
             } else {
@@ -229,43 +225,50 @@ public class BST {
     }
 
     public Node getNode(int key) {
-        for (Node node : list) {
-            if (node.getKey() == key) {
-                return node;
+        Node current = root;
+        while (current != null) {
+            if (current.getKey() == key) {
+                return current;
+            }
+            if (key < current.getKey()) {
+                current = current.getLeft();
+            } else {
+                current = current.getRight();
             }
         }
         return null;
     }
 
-    public int getHeightOf(int key) {
-        Node node = getNode(key);
-        return getHeightOf(node);
+    public boolean contains(int key) {
+        return getNode(key) != null;
     }
 
-    public int getHeightOf(Node node) {
-        if (node == null || !list.contains(node)) {
+    public boolean contains(Node node) {
+        return node != null && getNode(node.getKey()) == node;
+    }
+
+    public int getHeightOf(int key) {
+        Node node = getNode(key);
+        if (node == null) {
             return 0;
         }
         return node.getHeight();
     }
 
-    private int calculateHeight(int key) {
-        Node node = getNode(key);
-        return calculateHeight(node);
-    }
-
-    private int calculateHeight(Node node) {
-        if (node == null || !list.contains(node)) {
+    public int getHeightOf(Node node) {
+        if (node == null || !contains(node)) {
             return 0;
         }
-        return 1 + Math.max(calculateHeight(node.getLeft()), calculateHeight(node.getRight()));
+        return node.getHeight();
     }
 
     protected void updateHeight(Node node) {
-        if (node == null || !list.contains(node)) {
+        if (node == null) {
             return;
         }
-        node.setHeight(1 + Math.max(getHeightOf(node.getLeft()), getHeightOf(node.getRight())));
+        int leftHeight = node.getLeft() == null ? 0 : node.getLeft().getHeight();
+        int rightHeight = node.getRight() == null ? 0 : node.getRight().getHeight();
+        node.setHeight(1 + Math.max(leftHeight, rightHeight));
     }
 
     protected void updateHeightsUp(Node node) {
@@ -277,11 +280,14 @@ public class BST {
 
     public int count(int key) {
         Node node = getNode(key);
-        return count(node);
+        if (node == null) {
+            return 0;
+        }
+        return node.getCount();
     }
 
     public int count(Node node) {
-        if (node == null || !list.contains(node)) {
+        if (node == null || !contains(node)) {
             return 0;
         }
         return node.getCount();
@@ -293,26 +299,40 @@ public class BST {
 
     public ArrayList<Node> getInOrder(Node root) {
         ArrayList<Node> inOrder = new ArrayList<>();
-        if (root != null && list.contains(root)) {
-            inOrder.addAll(getInOrder(root.getLeft()));
-            inOrder.add(root);
-            inOrder.addAll(getInOrder(root.getRight()));
+        if (root != null && contains(root)) {
+            collectInOrder(root, inOrder);
         }
         return inOrder;
     }
 
+    private void collectInOrder(Node node, ArrayList<Node> inOrder) {
+        if (node == null) {
+            return;
+        }
+        collectInOrder(node.getLeft(), inOrder);
+        inOrder.add(node);
+        collectInOrder(node.getRight(), inOrder);
+    }
+
     public ArrayList<Node> getPreOrder() {
         return getPreOrder(root);
-    }    
+    }
 
     public ArrayList<Node> getPreOrder(Node root) {
         ArrayList<Node> preOrder = new ArrayList<>();
-        if (root != null && list.contains(root)) {
-            preOrder.add(root);
-            preOrder.addAll(getPreOrder(root.getLeft()));
-            preOrder.addAll(getPreOrder(root.getRight()));
+        if (root != null && contains(root)) {
+            collectPreOrder(root, preOrder);
         }
         return preOrder;
+    }
+
+    private void collectPreOrder(Node node, ArrayList<Node> preOrder) {
+        if (node == null) {
+            return;
+        }
+        preOrder.add(node);
+        collectPreOrder(node.getLeft(), preOrder);
+        collectPreOrder(node.getRight(), preOrder);
     }
 
     public ArrayList<Node> getPostOrder() {
@@ -321,12 +341,19 @@ public class BST {
 
     public ArrayList<Node> getPostOrder(Node root) {
         ArrayList<Node> postOrder = new ArrayList<>();
-        if (root != null && list.contains(root)) {
-            postOrder.addAll(getPostOrder(root.getLeft()));
-            postOrder.addAll(getPostOrder(root.getRight()));
-            postOrder.add(root);
+        if (root != null && contains(root)) {
+            collectPostOrder(root, postOrder);
         }
         return postOrder;
+    }
+
+    private void collectPostOrder(Node node, ArrayList<Node> postOrder) {
+        if (node == null) {
+            return;
+        }
+        collectPostOrder(node.getLeft(), postOrder);
+        collectPostOrder(node.getRight(), postOrder);
+        postOrder.add(node);
     }
 
     public ArrayList<Node> getLevelOrder() {
@@ -335,7 +362,7 @@ public class BST {
 
     public ArrayList<Node> getLevelOrder(Node root) {
         ArrayList<Node> levelOrder = new ArrayList<>();
-        if (root != null && list.contains(root)) {
+        if (root != null && contains(root)) {
             Queue<Node> queue = new LinkedList<>();
             queue.add(root);
 
@@ -359,16 +386,12 @@ public class BST {
     }
 
     public void print(Node start) {
-        if (start == null || !list.contains(start)) {
+        if (start == null || !contains(start)) {
             return;
         }
         for (String line : buildArt(start).lines) {
             System.out.println(trimRight(line));
         }
-    }
-
-    private boolean onTree(Node node) {
-        return node != null && list.contains(node);
     }
 
     private String nodeLabel(Node node) {
@@ -377,8 +400,8 @@ public class BST {
 
     private Art buildArt(Node node) {
         String label = nodeLabel(node);
-        Art left = onTree(node.getLeft()) ? buildArt(node.getLeft()) : null;
-        Art right = onTree(node.getRight()) ? buildArt(node.getRight()) : null;
+        Art left = node.getLeft() != null ? buildArt(node.getLeft()) : null;
+        Art right = node.getRight() != null ? buildArt(node.getRight()) : null;
 
         if (left == null && right == null) {
             List<String> lines = new ArrayList<>();
