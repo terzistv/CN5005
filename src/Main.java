@@ -130,7 +130,6 @@ public class Main {
 
     public static void runRead(Path file) throws IOException {
         AVL tree = new AVL();
-        ArrayList<Person> list = new ArrayList<>();
         List<String> lines = Files.readAllLines(file);
         int number = 0;
 
@@ -173,14 +172,22 @@ public class Main {
                     default -> Person.Gender.UNKNOWN.ordinal();
                 };
             }
-            if (father_id < 0) {
+            if (father_id != null && father_id < 0) {
                 errors.add("Invalid father id at line " + number);
             }
-            if (mother_id < 0) {
+            if (mother_id != null && mother_id < 0) {
                 errors.add("Invalid mother id at line " + number);
             }
-            if (spouse_id < 0) {
+            if (spouse_id != null && spouse_id < 0) {
                 errors.add("Invalid spouse id at line " + number);
+            }
+            if ((father_id != null && father_id == id)
+                    || (mother_id != null && mother_id == id)
+                    || (spouse_id != null && spouse_id == id)) {
+                errors.add("Self-reference at line " + number);
+            }
+            if (father_id != null && mother_id != null && father_id.equals(mother_id)) {
+                errors.add("Father and mother IDs must differ at line " + number);
             }
             if (tree.getNode(id) != null) {
                 errors.add("Duplicate id at line " + number);
@@ -193,7 +200,6 @@ public class Main {
                 System.exit(1);
             } else {
                 Person person = new Person(id, name, gender, father_id, mother_id, spouse_id);
-                list.add(person);
                 tree.insert(id);
             }
         }
