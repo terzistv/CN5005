@@ -69,4 +69,20 @@ public class Person {
     public void setSpouseId(Integer spouse_id) {
         this.spouse_id = spouse_id;
     }
+
+    public boolean isFather(Integer person_id) {
+        return person_id == this.father_id;
+    }
+
+    public boolean isFather(Person person) {
+        return person.getId() == this.father_id;
+    }
+
+    public boolean isMother(Integer person_id) {
+        return person_id == this.mother_id;
+    }
+
+    public boolean isMother(Person person) {
+        return person.getId() == this.mother_id;
+    }
 }
