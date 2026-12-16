@@ -103,16 +103,19 @@ public class Person {
     }
 
     public boolean isSibling(Person person) {
-        return (this.father_id != null && person.isFather(father_id) && (this.mother_id != null && person.isMother(mother_id)));
+        return (father_id != null && mother_id != null) &&
+            ((father_id == null && isMother(person.getMotherId)) ||
+            (mother_id == null && isFather(person.getFatherId)));
     }
 
     public boolean isHalfSibling(Person person) {
-        return (father_id != null && mother_id != null) && ((person.isParent(father_id) && !person.isParent(mother_id)) ||
+        return (father_id != null && mother_id != null) &&
+            ((person.isParent(father_id) && !person.isParent(mother_id)) ||
             (person.isParent(mother_id) && !person.isParent(father_id)));
     }
 
     public boolean isParentInLaw(Person person){
         return (father_id != null && person.isSpouse(father_id) && isParent(person)) ||
-                (mother_id != null && person.isSpouse(mother_id) && isParent(person));
+            (mother_id != null && person.isSpouse(mother_id) && isParent(person));
     }
 }
